@@ -4,8 +4,16 @@ A tiny Slack welcomer bot written in Python with
 [Slack Bolt for Python](https://docs.slack.dev/tools/bolt-python/).
 
 When someone joins the configured channel, the bot welcomes them and reacts to its own
-welcome message with 👋. It also replies when someone says the secret codeword `pineapple`
-(case-insensitive).
+welcome message with 👋. It also replies when someone says one of the secret codewords:
+`pineapple` or `candycane` (case-insensitive). It also reacts to chat: 👋 to `hello`,
+`hi` or `hey`, ❤️ to `thanks`, and ❄️ to `snow`. It also counts joins per channel in
+`join_counts.json` and shows the join number in the welcome message.
+
+Extra features beyond welcoming:
+
+1. Secret codewords: replies to `pineapple` and `candycane`.
+2. Word reactions: adds 👋, ❤️ or ❄️ to messages that contain `hello`/`hi`/`hey`, `thanks` or `snow`.
+3. Join counter: counts joins per channel and says the join number in the welcome message.
 
 `bot.py` is left empty on purpose: the code is added separately. This folder contains
 everything else needed to configure, run, and publish the project.
@@ -96,7 +104,15 @@ and save. It should show a **Verified** checkmark.
 
 ## Hosting note
 
-`app.start()` uses Slack Bolt's built-in development server, which is fine for local testing
-and ngrok. For 24/7 hosting, the handlers stay the same; only the way `app` is served changes
-(for example gunicorn + a small Flask wrapper under systemd on Hack Club Nest). Port defaults
-to 3000; set `PORT` in `.env` to change it.
+`python bot.py` uses Slack Bolt's built-in development server, which is fine for local testing
+and ngrok. For 24/7 hosting on Hack Club Nest, `wsgi.py` wraps the same bot in Flask and is
+served with gunicorn, for example:
+
+```bash
+gunicorn -b 127.0.0.1:<your-nest-port> wsgi:flask_app
+```
+
+The Slack Request URL is then `https://<your-subdomain>.<username>.hackclub.app/slack/events`.
+On Nest, get a free port with `nest get_port`, add a subdomain with
+`nest caddy add <name>.<username>.hackclub.app --proxy localhost:<port>`, and keep gunicorn
+running with a systemd user service. Port defaults to 3000; set `PORT` in `.env` to change it.
