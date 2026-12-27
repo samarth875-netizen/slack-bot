@@ -74,29 +74,25 @@ def welcome(event, say, client):
     client.reactions_add(channel=CHANNEL_ID, timestamp=sent["ts"], name="wave")
 
 
-# Feature 2: reply when someone says a secret codeword
+# Feature 2 + 3: handle codewords and word reactions in one message handler
+# (a single handler runs both, so a codeword reply never blocks reactions)
 @app.message()
-def secret_codeword(event, say):
+def handle_message(event, say, client):
     if event.get("bot_id"):
         return
     text = event.get("text", "").lower()
+    # secret codewords: reply to the first one found
     for word, reply in CODEWORDS.items():
         if word in text:
             say(reply.format(user=event["user"]))
-            return
-
-
-# Feature 3: react to messages that contain certain words
-@app.message()
-def react_to_words(event, client):
-    if event.get("bot_id") or not event.get("ts"):
-        return
-    text = event.get("text", "").lower()
-    for pattern, emoji in REACTIONS:
-        if re.search(pattern, text):
-            client.reactions_add(
-                channel=event["channel"], timestamp=event["ts"], name=emoji
-            )
+            break
+    # word reactions
+    if event.get("ts"):
+        for pattern, emoji in REACTIONS:
+            if re.search(pattern, text):
+                client.reactions_add(
+                    channel=event["channel"], timestamp=event["ts"], name=emoji
+                )
 
 
 if __name__ == "__main__":
